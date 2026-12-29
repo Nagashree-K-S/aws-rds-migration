@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars
+alert_email = "you@example.com"
+# region                = "ap-south-1"
+# multi_az              = true   # only for the failover test: doubles the price
+# backup_retention_days = 1      # if a free-plan account rejects 7
+# relay_enabled         = false  # after the migration is finished

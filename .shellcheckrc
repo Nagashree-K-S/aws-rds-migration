@@ -1,0 +1,3 @@
+# ROOT and STATE_DIR have the same value in the subshells that source lib.sh again.
+disable=SC2031
+external-sources=true

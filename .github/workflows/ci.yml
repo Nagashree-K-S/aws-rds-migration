@@ -1,0 +1,59 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: shellcheck -P SCRIPTDIR -P . scripts/*.sh scripts/aws/*.sh local/*.sh tests/*.sh
+
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with: { terraform_version: 1.17.3 }
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with: { tflint_version: v0.66.0 }
+      - run: terraform fmt -check -recursive terraform
+      - run: |
+          for stack in bootstrap rds; do
+            terraform -chdir=terraform/$stack init -backend=false -input=false -lockfile=readonly
+            terraform -chdir=terraform/$stack validate
+            tflint --chdir=terraform/$stack
+          done
+      - run: terraform -chdir=terraform/rds test
+      - run: pipx run checkov==3.4.18 -d terraform --config-file .checkov.yaml --framework terraform --compact --quiet
+
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [cutover, rollback, failure]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Install PostgreSQL 17
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -qy postgresql-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - run: tests/rehearsal.sh ${{ matrix.part }}

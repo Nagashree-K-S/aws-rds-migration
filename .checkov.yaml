@@ -1,0 +1,22 @@
+# Findings we accept, with the reason. Anything new fails CI.
+skip-check:
+  # Customer-managed keys cost $1 a month each and cannot be deleted for 7 days.
+  # Everything is still encrypted, with AWS-managed keys.
+  - CKV_AWS_158 # log group
+  - CKV_AWS_149 # application secret
+  - CKV_AWS_354 # Performance Insights
+  - CKV_AWS_26  # SNS: its AWS-managed key does not let CloudWatch publish
+  # Paid extras that a short-lived lab does not need. Turn on for production.
+  - CKV_AWS_157 # Multi-AZ: variable multi_az, used for the failover test
+  - CKV_AWS_118 # enhanced monitoring
+  - CKV_AWS_126 # detailed EC2 monitoring
+  - CKV_AWS_338 # one year of logs
+  - CKV2_AWS_11 # VPC flow logs
+  - CKV_AWS_18  # state bucket access logs
+  - CKV_AWS_144 # state bucket replication to another region
+  - CKV2_AWS_62 # state bucket event notifications
+  # Design decisions, see docs/decisions.md
+  - CKV_AWS_88  # the relay has a public address for outbound traffic; nothing can connect in
+  - CKV_AWS_161 # the application logs in with a password from Secrets Manager
+  - CKV2_AWS_57 # rotating the application password needs a Lambda; the master password does rotate
+  - CKV_AWS_394 # the first two zones, sorted by name, stay the same when a zone is added
